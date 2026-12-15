@@ -516,6 +516,154 @@ with t1:
 
 # ---- Municipalities
 with t2:
+    
+# ---- Additional Overview Charts
+with t1:
+    st.markdown("### 🌾 Production and Farmgate Price Analysis")
+
+    c6, c7 = st.columns(2)
+
+    # Philippine Peso per Kilogram
+    with c6:
+        f = go.Figure()
+
+        f.add_bar(
+            x=province.Year,
+            y=province.Price_S1,
+            name="1st Semester",
+            marker_color=GREEN,
+            hovertemplate="₱%{y:.2f}/kg<extra></extra>"
+        )
+
+        f.add_bar(
+            x=province.Year,
+            y=province.Price_S2,
+            name="2nd Semester",
+            marker_color=GOLD,
+            hovertemplate="₱%{y:.2f}/kg<extra></extra>"
+        )
+
+        f.add_scatter(
+            x=province.Year,
+            y=province.Price,
+            name="Annual Average",
+            mode="lines+markers+text",
+            text=[f"₱{v:.2f}" for v in province.Price],
+            textposition="top center",
+            line=dict(color=WATER, width=3),
+            marker=dict(size=9),
+            hovertemplate="₱%{y:.2f}/kg<extra></extra>"
+        )
+
+        f.update_layout(
+            title="Farmgate Price in Philippine Peso per Kilogram",
+            barmode="group",
+            xaxis_title="Year",
+            yaxis_title="Philippine Peso per Kilogram (₱/kg)",
+            hovermode="x unified"
+        )
+
+        f.update_xaxes(dtick=1)
+        f.update_yaxes(
+            tickprefix="₱",
+            tickformat=".2f",
+            rangemode="tozero"
+        )
+
+        st.plotly_chart(style(f, 400), width="stretch")
+
+        highest = province.loc[province.Price.idxmax()]
+        lowest = province.loc[province.Price.idxmin()]
+
+        st.info(
+            f"The highest annual farmgate price was "
+            f"₱{highest.Price:.2f}/kg in {int(highest.Year)}, "
+            f"while the lowest was ₱{lowest.Price:.2f}/kg "
+            f"in {int(lowest.Year)}."
+        )
+
+    # Production versus Harvested Area
+    with c7:
+
+        if muni_sel == "Province (all)":
+            d = province.copy()
+            location = "Agusan del Sur"
+        else:
+            d = muni[
+                muni.Municipality == muni_sel
+            ].copy()
+            location = muni_sel
+
+        d = d.sort_values("Year")
+
+        f = go.Figure()
+
+        f.add_bar(
+            x=d.Year,
+            y=d.Production,
+            name="Production (MT)",
+            marker_color=GREEN,
+            text=d.Production.map(lambda v: f"{v:,.0f}"),
+            textposition="inside",
+            hovertemplate="%{y:,.0f} MT<extra></extra>"
+        )
+
+        f.add_scatter(
+            x=d.Year,
+            y=d.Area,
+            name="Harvested Area (ha)",
+            mode="lines+markers+text",
+            yaxis="y2",
+            text=d.Area.map(lambda v: f"{v:,.0f}"),
+            textposition="top center",
+            line=dict(color=GOLD, width=4),
+            marker=dict(size=10),
+            hovertemplate="%{y:,.0f} ha<extra></extra>"
+        )
+
+        f.update_layout(
+            title=f"Production vs. Harvested Area — {location}",
+            xaxis_title="Year",
+            yaxis=dict(
+                title="Production (MT)",
+                tickformat=",",
+                rangemode="tozero"
+            ),
+            yaxis2=dict(
+                title="Harvested Area (ha)",
+                overlaying="y",
+                side="right",
+                showgrid=False,
+                tickformat=",",
+                rangemode="tozero"
+            ),
+            hovermode="x unified"
+        )
+
+        f.update_xaxes(dtick=1)
+
+        st.plotly_chart(style(f, 400), width="stretch")
+
+        production_growth = (
+            d.Production.iloc[-1] /
+            d.Production.iloc[0] - 1
+        ) * 100
+
+        area_growth = (
+            d.Area.iloc[-1] /
+            d.Area.iloc[0] - 1
+        ) * 100
+
+        correlation = d.Production.corr(d.Area)
+
+        st.info(
+            f"From 2021 to 2025, production changed by "
+            f"{production_growth:+.2f}%, while harvested "
+            f"area changed by {area_growth:+.2f}%. "
+            f"Pearson correlation: r = {correlation:.4f}. "
+            f"Correlation does not establish causation."
+        )
+
     metric = st.radio("🌾 Indicator", list(MUNI_METRICS), format_func=lambda x: MUNI_METRICS[x], horizontal=True)
     c1, c2 = st.columns([1.2, 1])
     with c1:
